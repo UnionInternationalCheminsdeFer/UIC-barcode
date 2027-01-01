@@ -267,6 +267,10 @@ public class SimpleDynamicFrame implements IDynamicFrame {
 		
 		if (prov == null) {
 			prov = SecurityUtils.findSignatureProvider(key.getEncoded(), signingAlgorithmOid);
+			if (prov == null) {
+				//no registered provider supports this algorithm with this key
+				return Constants.LEVEL1_VALIDATION_SIG_ALG_NOT_IMPLEMENTED;
+			}
 		}
 
 		
