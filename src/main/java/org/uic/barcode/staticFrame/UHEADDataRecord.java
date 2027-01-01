@@ -8,6 +8,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.TimeZone;
 
+import org.uic.barcode.logger.LoggerFactory;
 import org.uic.barcode.ticket.EncodingFormatException;
 
 /**
@@ -185,7 +186,8 @@ public class UHEADDataRecord extends DataRecord{
 			try {
 				issuingDate = formatter.parse(issuingDateString);
 			} catch (ParseException e) {
-				e.printStackTrace();
+				//the issuing date remains empty
+				LoggerFactory.getLogger("UHEAD").debug("invalid issuing date in U_HEAD");
 			}
 
 		}
