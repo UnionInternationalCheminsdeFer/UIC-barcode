@@ -23,4 +23,14 @@ public class EncodingFormatException extends Exception {
 		super(message);
 	}
 
+	/**
+	 * Instantiates a new encoding format exception.
+	 *
+	 * @param message the message
+	 * @param cause the underlying error
+	 */
+	public EncodingFormatException(String message, Throwable cause) {
+		super(message, cause);
+	}
+
 }

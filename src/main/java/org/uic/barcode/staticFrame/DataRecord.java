@@ -15,6 +15,9 @@ import org.uic.barcode.ticket.EncodingFormatException;
  */
 public abstract class DataRecord {
 	
+	/** The size of the record header: tag (6), version (2) and length (4). */
+	private static final int HEADER_LENGTH = 12;
+	
 	/** The id tag. */
 	protected String idTag; 
 	
@@ -96,8 +99,21 @@ public abstract class DataRecord {
 	 * @throws EncodingFormatException the encoding format exception
 	 */
 	public int decode(byte[] byteData) throws IOException, EncodingFormatException {
+		return decode(byteData, 0);
+	}
+
+	/**
+	 * Decode the record starting at the given position.
+	 *
+	 * @param byteData the byte data
+	 * @param start the position of the first byte of the record
+	 * @return the length of the record including its header
+	 * @throws IOException Signals that an I/O exception has occurred.
+	 * @throws EncodingFormatException the encoding format exception
+	 */
+	int decode(byte[] byteData, int start) throws IOException, EncodingFormatException {
 		
-	    int offset = 0;
+	    int offset = start;
 		String tag = new String(Arrays.copyOfRange(byteData, offset,  offset + 6));
 		this.setIdTag(tag);
 		offset = offset + 6;
@@ -109,11 +125,19 @@ public abstract class DataRecord {
 		String dataSize =  new String(Arrays.copyOfRange(byteData, offset,  offset + 4));
 		offset = offset + 4;			
 		
-		int length = Integer.parseInt(dataSize.trim()) - 12;
+		int length = 0;
+		try {
+			length = Integer.parseInt(dataSize.trim()) - HEADER_LENGTH;
+		} catch (NumberFormatException e) {
+			throw new EncodingFormatException("Invalid data record length", e);
+		}
+		if (length < 0) {
+			throw new EncodingFormatException("Invalid data record length");
+		}
 		contentLength = length;
 		this.setData(Arrays.copyOfRange(byteData, offset,  offset + length));
 		decodeContent();
-		length = length + 12;
+		length = length + HEADER_LENGTH;
 		
 		return length;
 	}

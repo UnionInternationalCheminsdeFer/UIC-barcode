@@ -223,6 +223,15 @@ public class Decoder {
 	 * @throws DataFormatException the data format exception
 	 */
 	public void decode(byte[] data) throws IOException, EncodingFormatException, DataFormatException {
+		try {
+			decodeFrame(data);
+		} catch (RuntimeException | AssertionError e) {
+			//malformed content must not surface as an undeclared exception, the ASN.1 decoder also throws AssertionError
+			throw new EncodingFormatException("Invalid barcode content", e);
+		}
+	}
+
+	private void decodeFrame(byte[] data) throws IOException, EncodingFormatException, DataFormatException {
 		if (!isStaticHeader(data)) {
 			try {
 				decodeDynamicFrame(data);
@@ -297,7 +306,7 @@ public class Decoder {
 	 */
 	private boolean isStaticHeader(byte[] data) {
 		byte[] start = "#UT".getBytes();
-        return start[0] == data[0] && start[1] == data[1] && start[2] == data[2];
+        return data.length >= start.length && start[0] == data[0] && start[1] == data[1] && start[2] == data[2];
     }
 
 	/**
