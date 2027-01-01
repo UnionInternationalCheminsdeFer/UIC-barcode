@@ -472,8 +472,8 @@ public class StaticFrame {
 	public void decode(byte[] inputData) throws EncodingFormatException, DataFormatException, IOException {
 		try {
 			decodeFrame(inputData);
-		} catch (RuntimeException e) {
-			//malformed content must not surface as an undeclared exception
+		} catch (RuntimeException | AssertionError e) {
+			//malformed content must not surface as an undeclared exception, the ASN.1 decoder also throws AssertionError
 			throw new EncodingFormatException("Invalid static frame", e);
 		}
 	}

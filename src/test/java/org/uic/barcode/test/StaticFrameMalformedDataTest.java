@@ -62,6 +62,14 @@ public class StaticFrameMalformedDataTest {
 		assertRejected(frame("-001", compressed));
 	}
 
+	@Test public void rejectsTicketWithValueOutOfRange() throws Exception {
+		ByteArrayOutputStream record = new ByteArrayOutputStream();
+		record.write(ascii("U_FLEX130016"));
+		//the issuing year is encoded as 2271, the allowed range is 2016..2269
+		record.write(new byte[] {(byte) 0xD0, 0x33, 0x7F, (byte) 0xF1});
+		assertRejected(frame(record.toByteArray()));
+	}
+
 	@Test public void rejectsTruncatedHeader() throws Exception {
 		byte[] frame = frame(ascii("1080AA010015abc"));
 		for (int length = 0; length < 82; length++) {

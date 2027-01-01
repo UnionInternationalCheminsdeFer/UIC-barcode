@@ -225,8 +225,8 @@ public class Decoder {
 	public void decode(byte[] data) throws IOException, EncodingFormatException, DataFormatException {
 		try {
 			decodeFrame(data);
-		} catch (RuntimeException e) {
-			//malformed content must not surface as an undeclared exception
+		} catch (RuntimeException | AssertionError e) {
+			//malformed content must not surface as an undeclared exception, the ASN.1 decoder also throws AssertionError
 			throw new EncodingFormatException("Invalid barcode content", e);
 		}
 	}
