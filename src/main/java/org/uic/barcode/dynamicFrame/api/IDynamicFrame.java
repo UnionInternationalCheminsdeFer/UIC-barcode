@@ -65,6 +65,11 @@ public interface IDynamicFrame{
 	/**
 	 * Verify the level 2 signature
 	 * 
+	 * The level 2 public key is part of the level 1 data. The result is only meaningful 
+	 * if validateLevel1 returned LEVEL1_VALIDATION_OK for the same barcode with a trusted key.
+	 * 
+	 * The time stamp of the dynamic content is not checked, the caller has to verify that the content is recent.
+	 * 
 	 * Note:  an appropriate security provider (e.g. BC) must be registered before 
 	 * @return the return error code
 	 * @throws EncodingFormatException the encoding format exception
@@ -73,6 +78,11 @@ public interface IDynamicFrame{
 	
 	/**
 	 * Verify the level 2 signature
+	 * 
+	 * The level 2 public key is part of the level 1 data. The result is only meaningful 
+	 * if validateLevel1 returned LEVEL1_VALIDATION_OK for the same barcode with a trusted key.
+	 * 
+	 * The time stamp of the dynamic content is not checked, the caller has to verify that the content is recent.
 	 * 
 	 * Note:  an appropriate security provider (e.g. BC) must be registered before 
 	 *
