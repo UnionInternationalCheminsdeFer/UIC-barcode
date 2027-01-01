@@ -139,6 +139,7 @@ public class Decoder {
      * @param signatureAlgorithmName the standard name of the algorithm requested.
      *                               See the Signature section in the <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/security/StandardNames.html#Signature">Java Cryptography Architecture Standard Algorithm Name Documentation</a> for information about standard algorithm names.
      *                               Can be set to null to guess signature algorithm from signature length.
+     *                               For dynamic frames the algorithm contained in the barcode takes precedence over this value.
      * @return the return code indicating errors, or OK
 	 * @throws InvalidKeyException the invalid key exception
 	 * @throws NoSuchAlgorithmException the no such algorithm exception
@@ -161,6 +162,7 @@ public class Decoder {
      * @param signatureAlgorithmName the standard name of the algorithm requested.
      *                               See the Signature section in the <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/security/StandardNames.html#Signature">Java Cryptography Architecture Standard Algorithm Name Documentation</a> for information about standard algorithm names.
      *                               Can be set to null to guess signature algorithm from signature length.
+     *                               For dynamic frames the algorithm contained in the barcode takes precedence over this value.
 	 * @param provider security provider in case a dedicated provider must be used (otherwise null)
 	 * @return the return code indicating errors, or OK
 	 * @throws InvalidKeyException the invalid key exception
@@ -192,6 +194,11 @@ public class Decoder {
 	
 	/**
 	 * Validate level 2.
+	 * 
+	 * The level 2 public key is part of the level 1 data. The result is only meaningful 
+	 * if validateLevel1 returned LEVEL1_VALIDATION_OK for the same barcode with a trusted key.
+	 * 
+	 * The time stamp of the dynamic content is not checked, the caller has to verify that the content is recent.
 	 *
 	 * @return the return code indicating errors
 	 * @deprecated
@@ -203,6 +210,12 @@ public class Decoder {
 
 	/**
 	 * Validate level 2.
+	 * 
+	 * The level 2 public key is part of the level 1 data. The result is only meaningful 
+	 * if validateLevel1 returned LEVEL1_VALIDATION_OK for the same barcode with a trusted key.
+	 * 
+	 * The time stamp of the dynamic content is not checked, the caller has to verify that the content is recent.
+	 *
 	 * @param prov - provider of the java security implementation in case a dedicated provider must be used
 	 * @return the return code indicating errors
 	 */
@@ -312,6 +325,9 @@ public class Decoder {
 	
 	/**
 	 * Gets the uic ticket.
+	 * 
+	 * The ticket is decoded before the signature is checked. 
+	 * The content must not be trusted unless validateLevel1 returned LEVEL1_VALIDATION_OK.
 	 *
 	 * @return the uic ticket
 	 */
