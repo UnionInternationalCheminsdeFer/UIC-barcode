@@ -3,7 +3,6 @@ package org.uic.barcode.staticFrame;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
-import java.nio.ByteBuffer;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
@@ -32,6 +31,12 @@ import org.uic.barcode.utils.SecurityUtils;
  *   - bilateral data records 
  */
 public class StaticFrame {
+	
+	/** 
+	 * The maximum size of the decompressed data accepted when decoding. 
+	 * The compressed data are limited to 2048 bytes on encoding, real content stays far below this limit. 
+	 */
+	private static final int MAX_DECOMPRESSED_SIZE = 64 * 1024;
 	
 	/** The additional header record. */
 	private UHEADDataRecord headerRecord;
@@ -465,6 +470,15 @@ public class StaticFrame {
 	 * @throws IOException Signals that an I/O exception has occurred.
 	 */
 	public void decode(byte[] inputData) throws EncodingFormatException, DataFormatException, IOException {
+		try {
+			decodeFrame(inputData);
+		} catch (RuntimeException e) {
+			//malformed content must not surface as an undeclared exception
+			throw new EncodingFormatException("Invalid static frame", e);
+		}
+	}
+
+	private void decodeFrame(byte[] inputData) throws EncodingFormatException, DataFormatException, IOException {
 
 		
 		int offset = 0;
@@ -511,29 +525,18 @@ public class StaticFrame {
 		offset = offset + 4;		
 		
 		int dataLength = 0;
-		dataLength = Integer.parseInt(lengthValue);
+		try {
+			dataLength = Integer.parseInt(lengthValue);
+		} catch (NumberFormatException e) {
+			throw new EncodingFormatException("Invalid length of the compressed data", e);
+		}
+		if (dataLength < 0) {
+			throw new EncodingFormatException("Invalid length of the compressed data");
+		}
 		
 		signedData = Arrays.copyOfRange(inputData, offset,  offset + dataLength);
 
-		ByteBuffer containedDataBuffer = ByteBuffer.allocate(dataLength);
-		containedDataBuffer.put(signedData);
-		
-		byte[] inflatedDataBuffer = new byte[2000];	
-		ByteArrayOutputStream outputStream = new ByteArrayOutputStream();  
-		Inflater inflater = new Inflater();
-		byte[] inflaterInput = containedDataBuffer.array();
-		inflater.setInput(inflaterInput);
-		while (!inflater.finished()) {  
-			int count = inflater.inflate(inflatedDataBuffer,0,2000);
-			if (inflater.needsDictionary() || count == 0) {
-				break;
-			}  
-		    outputStream.write(inflatedDataBuffer, 0, count);  
-	    } 
-
-		outputStream.close();
-
-		byte[] byteData  = outputStream.toByteArray();
+		byte[] byteData  = decompress(signedData);
 		
 		offset = 0;
 		int remainingBytes = byteData.length;
@@ -545,7 +548,7 @@ public class StaticFrame {
 			
 			if (tag.startsWith("U_TLAY")) {
 				UTLAYDataRecord record = new UTLAYDataRecord();
-				length = record.decode(Arrays.copyOfRange(byteData, offset, byteData.length));
+				length = record.decode(byteData, offset);
 				//get the length to cover encoding errors with unicode (number of characters is less than number of bytes)
                 int decodedLength = record.getDecodedLength();
 				length = Math.max(length, decodedLength);
@@ -554,7 +557,7 @@ public class StaticFrame {
 							
 			} else if (tag.startsWith("U_FLEX")) {
 				UFLEXDataRecord record = new UFLEXDataRecord();
-				length = record.decode(Arrays.copyOfRange(byteData, offset, byteData.length));
+				length = record.decode(byteData, offset);
 				if (this.uFlex == null) {
 					this.uFlex = record;	
 				} else {
@@ -563,11 +566,11 @@ public class StaticFrame {
 				}
 			} else if (tag.startsWith("U_HEAD")) {
 				UHEADDataRecord record = new UHEADDataRecord();
-				length = record.decode(Arrays.copyOfRange(byteData, offset, byteData.length));
+				length = record.decode(byteData, offset);
 				this.headerRecord = record;
 			} else {
 				DataRecord record = new GENERICDataRecord(tag);
-				length = record.decode(Arrays.copyOfRange(byteData, offset, byteData.length));
+				length = record.decode(byteData, offset);
 				addDataRecord(record);
 			}
 			offset = offset + length;
@@ -576,6 +579,30 @@ public class StaticFrame {
 	}
 
 	
+	private static byte[] decompress(byte[] compressedData) throws EncodingFormatException, DataFormatException {
+		
+		byte[] buffer = new byte[2000];	
+		ByteArrayOutputStream outputStream = new ByteArrayOutputStream();  
+		Inflater inflater = new Inflater();
+		try {
+			inflater.setInput(compressedData);
+			while (!inflater.finished()) {  
+				int count = inflater.inflate(buffer);
+				if (inflater.needsDictionary() || count == 0) {
+					break;
+				}  
+				if (outputStream.size() + count > MAX_DECOMPRESSED_SIZE) {
+					throw new EncodingFormatException("Decompressed data exceed the maximum size");
+				}
+				outputStream.write(buffer, 0, count);  
+			} 
+		} finally {
+			//release the native memory
+			inflater.end();
+		}
+		return outputStream.toByteArray();
+	}
+
 	private byte[] recombineDsaSignature(byte[] sealdata) throws IOException {
 		
 		//check whether the encoding is wrong and the sealdata contain a signature
